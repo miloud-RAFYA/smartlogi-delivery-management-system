@@ -1,5 +1,6 @@
 
 import logging
+
 from fastapi.exceptions import RequestValidationError
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -8,10 +9,14 @@ from app.core.exceptions import AppException
 
 logger = logging.getLogger(__name__)
 
+
 async def validation_exception_handler(
     request: Request,
-    exc: RequestValidationError,
+    exc: Exception,
 ) -> JSONResponse:
+
+    if not isinstance(exc, RequestValidationError):
+        raise exc
 
     errors = []
 
@@ -33,12 +38,16 @@ async def validation_exception_handler(
             },
         },
     )
-    
-    
+
+
 async def app_exception_handler(
     request: Request,
-    exc: AppException,
+    exc: Exception,
 ) -> JSONResponse:
+
+    if not isinstance(exc, AppException):
+        raise exc
+
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -55,6 +64,7 @@ async def unexpected_exception_handler(
     request: Request,
     exc: Exception,
 ) -> JSONResponse:
+
     logger.exception(
         "Unexpected error on %s %s",
         request.method,
@@ -74,23 +84,19 @@ async def unexpected_exception_handler(
     )
 
 
-
 def register_exception_handlers(app: FastAPI) -> None:
-    # 1. Erreurs métier et exceptions personnalisées
+
     app.add_exception_handler(
         AppException,
         app_exception_handler,
     )
 
-    # 2. Erreurs de validation Pydantic / FastAPI
     app.add_exception_handler(
         RequestValidationError,
         validation_exception_handler,
     )
 
-    # 3. Erreurs inattendues
     app.add_exception_handler(
         Exception,
         unexpected_exception_handler,
     )
-

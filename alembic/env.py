@@ -6,6 +6,9 @@ from alembic import context
 from app.core.database import Base, engine
 from app.modules.clients.model import Client
 from app.modules.destinataires.model import Destinataire
+from app.modules.colis.model import Colis
+from app.modules.historique.model import Historique
+from app.modules.livreurs.model import Livreur
 from app.modules.zones.model import Zone
 
 

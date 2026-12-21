@@ -1,5 +1,6 @@
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Integer,
@@ -9,9 +10,13 @@ from sqlalchemy import (
     ForeignKey,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.modules.clients.model import Client
+    from app.modules.colis.model import Colis
 
 
 class Destinataire(Base):
@@ -59,4 +64,14 @@ class Destinataire(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False,
+    )
+
+    client: Mapped["Client"] = relationship(
+        "Client",
+        back_populates="destinataires",
+    )
+
+    colis: Mapped[list["Colis"]] = relationship(
+        "Colis",
+        back_populates="destinataire",
     )
