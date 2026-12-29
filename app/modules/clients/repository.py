@@ -1,10 +1,11 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from app.modules.clients.interfaces import ClientRepositoryInterface
 from app.modules.clients.model import Client
 
-class SqlAlchemyClientRepository(ClientRepositoryInterface):
 
+class SqlAlchemyClientRepository(ClientRepositoryInterface):
     def create(self, db: Session, client: Client) -> Client:
         db.add(client)
         db.commit()
@@ -27,10 +28,7 @@ class SqlAlchemyClientRepository(ClientRepositoryInterface):
         db.commit()
         db.refresh(client)
         return client
-    def delete(self,db:Session,client:Client)->None:
+
+    def delete(self, db: Session, client: Client) -> None:
         db.delete(client)
         db.commit()
-
-
-
-

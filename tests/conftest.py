@@ -1,142 +1,132 @@
-from collections.abc import Iterator
-from os import environ
-from typing import TYPE_CHECKING
-from uuid import uuid4
 
+import os
+from collections.abc import Generator
+from app.modules.chatbot.models import ChatbotConversation, ChatbotMessage
 import pytest
-from sqlalchemy import Connection, Engine, create_engine, text
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import ArgumentError
-from sqlalchemy.orm import Session
-from sqlalchemy.schema import CreateSchema, DropSchema
+from dotenv import load_dotenv
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.database import Base, DATABASE_URL, get_db
+load_dotenv()
+
+from app.core.database import Base, get_db
+from app.main import app
+from app.modules.chatbot.dependencies import get_ai_client
+from tests.fakes.fake_ai_client import FakeAIClient
+from app.modules.users.dependencies import get_current_user
+
+# Register all models in Base.metadata.
 from app.modules.clients.model import Client
-from app.modules.colis.model import Colis
-from app.modules.destinataires.model import Destinataire
-from app.modules.historique.model import Historique
-from app.modules.livreurs.model import Livreur
+from app.modules.recipients.model import Recipient
+from app.modules.deliveries.model import Delivery
 from app.modules.zones.model import Zone
+from app.modules.packages.model import Package
+from app.modules.delivery_history.model import DeliveryHistory
+from app.modules.users.model import User, UserRole
 
-if TYPE_CHECKING:
-    from fastapi.testclient import TestClient
+TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 
+if not TEST_DATABASE_URL:
+    raise RuntimeError("TEST_DATABASE_URL is not configured.")
 
-def _validated_test_database_url() -> URL:
-    configured_test_url = environ.get("TEST_DATABASE_URL")
-    if not configured_test_url or not configured_test_url.strip():
-        raise RuntimeError(
-            "TEST_DATABASE_URL is required; refusing to run tests."
-        )
+database_name = make_url(TEST_DATABASE_URL).database
 
-    try:
-        test_url = make_url(configured_test_url)
-        application_url = make_url(DATABASE_URL)
-    except ArgumentError as error:
-        raise RuntimeError("A database URL is invalid.") from error
+if database_name != "smartlogi_test":
+    raise RuntimeError(
+        "Tests must use the dedicated smartlogi_test database."
+    )
 
-    if test_url.get_backend_name() != "postgresql":
-        raise RuntimeError("TEST_DATABASE_URL must point to PostgreSQL.")
+test_engine = create_engine(
+    TEST_DATABASE_URL,
+    pool_pre_ping=True,
+)
 
-    test_database = test_url.database
-    application_database = application_url.database
-    if not test_database or "test" not in test_database.casefold():
-        raise RuntimeError(
-            "The TEST_DATABASE_URL database name must contain 'test'."
-        )
-
-    if (
-        application_database is not None
-        and test_database.casefold() == application_database.casefold()
-    ):
-        raise RuntimeError(
-            "TEST_DATABASE_URL must use a database distinct from DATABASE_URL."
-        )
-
-    return test_url
-
-
-try:
-    TEST_DATABASE_URL = _validated_test_database_url()
-except RuntimeError as error:
-    pytest.exit(str(error), returncode=4)
-
-
-@pytest.fixture(scope="session")
-def test_engine() -> Iterator[Engine]:
-    engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
-    schema_name = f"smartlogi_test_{uuid4().hex}"
-    schema_created = False
-
-    try:
-        with engine.connect() as connection:
-            actual_database = connection.scalar(text("SELECT current_database()"))
-            if actual_database != TEST_DATABASE_URL.database:
-                raise RuntimeError(
-                    "The PostgreSQL server connected to a different database "
-                    "than TEST_DATABASE_URL specifies."
-                )
-
-        with engine.begin() as connection:
-            connection.execute(CreateSchema(schema_name))
-        schema_created = True
-
-        schema_engine = engine.execution_options(
-            schema_translate_map={None: schema_name},
-        )
-        Base.metadata.create_all(schema_engine)
-        yield schema_engine
-    finally:
-        if schema_created:
-            with engine.begin() as connection:
-                connection.execute(DropSchema(schema_name, cascade=True))
-        engine.dispose()
+TestingSessionLocal = sessionmaker(
+    bind=None,
+    autoflush=False,
+    autocommit=False,
+    join_transaction_mode="create_savepoint",
+)
 
 
 @pytest.fixture
-def test_connection(test_engine: Engine) -> Iterator[Connection]:
+def db_session() -> Generator[Session, None, None]:
     connection = test_engine.connect()
     transaction = connection.begin()
 
-    try:
-        yield connection
-    finally:
-        if transaction.is_active:
-            transaction.rollback()
-        connection.close()
-
-
-@pytest.fixture
-def db_session(test_connection: Connection) -> Iterator[Session]:
-    session = Session(
-        bind=test_connection,
-        expire_on_commit=False,
-        join_transaction_mode="create_savepoint",
-    )
+    session = TestingSessionLocal(bind=connection)
 
     try:
         yield session
     finally:
         session.close()
+        transaction.rollback()
+        connection.close()
 
 
 @pytest.fixture
-def client(db_session: Session) -> Iterator["TestClient"]:
-    from fastapi.testclient import TestClient
+def fake_ai_client() -> FakeAIClient:
+    return FakeAIClient()
 
-    from app.main import app
 
-    def override_get_db() -> Iterator[Session]:
+@pytest.fixture
+def client(
+    db_session: Session,
+    fake_ai_client: FakeAIClient,
+) -> Generator[TestClient, None, None]:
+
+    def override_get_db():
         yield db_session
 
-    previous_override = app.dependency_overrides.get(get_db)
+    previous_overrides = app.dependency_overrides.copy()
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_ai_client] = lambda: fake_ai_client
 
     try:
-        with TestClient(app, raise_server_exceptions=False) as test_client:
+        with TestClient(app) as test_client:
             yield test_client
     finally:
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)
+ 
+@pytest.fixture
+def manager_client(
+    client: TestClient,
+) -> Generator[TestClient, None, None]:
+
+    manager = User(
+        id=1,
+        email="manager@example.com",
+        hashed_password="not-used",
+        role=UserRole.MANAGER,
+    )
+
+    previous_override = app.dependency_overrides.get(get_current_user)
+
+    app.dependency_overrides[get_current_user] = lambda: manager
+
+    try:
+        yield client
+    finally:
         if previous_override is None:
-            app.dependency_overrides.pop(get_db, None)
+            app.dependency_overrides.pop(get_current_user, None)
         else:
-            app.dependency_overrides[get_db] = previous_override
+            app.dependency_overrides[get_current_user] = previous_override       
+
+@pytest.fixture(scope="session", autouse=True)
+def check_test_database() -> Generator[None, None, None]:
+    try:
+        with test_engine.connect() as connection:
+            connection.exec_driver_sql("SELECT 1")
+        yield
+    finally:
+        test_engine.dispose()
+
+@pytest.fixture
+def failing_ai_client():
+    from tests.fakes.fake_ai_client import FailingFakeAIClient
+
+    return FailingFakeAIClient()

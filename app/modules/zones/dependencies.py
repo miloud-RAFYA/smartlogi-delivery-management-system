@@ -7,7 +7,6 @@ from app.core.database import get_db
 from app.modules.zones.interfaces import ZoneRepositoryInterface
 from app.modules.zones.repository import SqlAlchemyZoneRepository
 
-
 DatabaseSession = Annotated[
     Session,
     Depends(get_db),

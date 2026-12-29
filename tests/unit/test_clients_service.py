@@ -17,14 +17,14 @@ def test_create_client_persists_mapped_model() -> None:
     repository = Mock(spec=ClientRepositoryInterface)
     repository.create.side_effect = lambda _db, client: client
     data = ClientCreate(
-        nom="Ada",
-        prenom="Lovelace",
-        telephone="0600000000",
+        last_name="Ada",
+        first_name="Lovelace",
+        phone="0600000000",
     )
 
     client = create_client(Mock(), data, repository)
 
-    assert client.nom == "Ada"
+    assert client.last_name == "Ada"
     repository.create.assert_called_once()
 
 
@@ -32,11 +32,11 @@ def test_update_client_rejects_null_required_field() -> None:
     repository = Mock(spec=ClientRepositoryInterface)
     repository.get_by_id.return_value = make_client()
 
-    with pytest.raises(ValueError, match="nom"):
+    with pytest.raises(ValueError, match="last_name"):
         update_client(
             Mock(),
             1,
-            ClientUpdate(nom=None),
+            ClientUpdate(last_name=None),
             repository,
         )
 
@@ -60,12 +60,12 @@ def test_update_client_persists_valid_changes() -> None:
     result = update_client(
         Mock(),
         1,
-        ClientUpdate(nom="Augusta"),
+        ClientUpdate(last_name="Augusta"),
         repository,
     )
 
     assert result is client
-    assert result.nom == "Augusta"
+    assert result.last_name == "Augusta"
     repository.update.assert_called_once()
 
 

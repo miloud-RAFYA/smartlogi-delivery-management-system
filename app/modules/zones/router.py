@@ -1,13 +1,15 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
+from app.modules.users.dependencies import get_current_user, require_role
+from app.modules.users.model import UserRole
 from app.modules.zones import service
 from app.modules.zones.dependencies import DatabaseSession, ZoneRepository
 from app.modules.zones.schema import ZoneCreate, ZoneResponse, ZoneUpdate
 
-
 router = APIRouter(
     prefix="/zones",
     tags=["Zones"],
+    dependencies=[Depends(get_current_user)],
 )
 
 
@@ -15,6 +17,7 @@ router = APIRouter(
     "/",
     response_model=ZoneResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_role(UserRole.MANAGER))],
 )
 def create_zone(
     zone_data: ZoneCreate,
@@ -58,7 +61,11 @@ def get_zone_by_id(
     return service.get_zone_by_id(db, zone_id, zone_repository)
 
 
-@router.put("/{zone_id}", response_model=ZoneResponse)
+@router.put(
+    "/{zone_id}",
+    response_model=ZoneResponse,
+    dependencies=[Depends(require_role(UserRole.MANAGER))],
+)
 def update_zone(
     zone_id: int,
     zone_data: ZoneUpdate,
@@ -71,6 +78,7 @@ def update_zone(
 @router.delete(
     "/{zone_id}",
     status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_role(UserRole.MANAGER))],
 )
 def delete_zone(
     zone_id: int,

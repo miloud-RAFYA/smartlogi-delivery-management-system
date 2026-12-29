@@ -4,33 +4,32 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-
 COLLECTION_ROUTES: Sequence[str] = (
     "/clients/",
-    "/destinataires/",
+    "/recipients/",
     "/zones/",
-    "/livreurs/",
-    "/colis/",
-    "/historique/",
+    "/deliveries/",
+    "/packages/",
+    "/delivery-history/",
 )
 
 DETAIL_ROUTES: Sequence[str] = (
     "/clients/1",
-    "/destinataires/1",
+    "/recipients/1",
     "/zones/1",
-    "/livreurs/1",
-    "/colis/1",
-    "/historique/1",
+    "/deliveries/1",
+    "/packages/1",
+    "/delivery-history/1",
 )
 
 CREATE_ROUTES: Sequence[str] = COLLECTION_ROUTES
 UPDATE_ROUTES: Sequence[str] = (
     "/clients/1",
-    "/destinataires/1",
+    "/recipients/1",
     "/zones/1",
-    "/livreurs/1",
-    "/colis/1",
-    "/historique/1",
+    "/deliveries/1",
+    "/packages/1",
+    "/delivery-history/1",
 )
 DELETE_ROUTES: Sequence[str] = UPDATE_ROUTES
 
@@ -117,21 +116,21 @@ def test_zone_code_endpoint_returns_not_found(
     assert response.status_code == 404
 
 
-def test_destinataires_by_client_requires_existing_client(
+def test_recipients_by_client_requires_existing_client(
     api_client: tuple[TestClient, dict[str, Mock]],
 ) -> None:
     client, _ = api_client
 
-    response = client.get("/destinataires/client/12")
+    response = client.get("/recipients/client/12")
 
     assert response.status_code == 404
 
 
-def test_historique_by_colis_requires_existing_colis(
+def test_delivery_history_by_package_requires_existing_package(
     api_client: tuple[TestClient, dict[str, Mock]],
 ) -> None:
     client, _ = api_client
 
-    response = client.get("/historique/colis/12")
+    response = client.get("/delivery-history/packages/12")
 
     assert response.status_code == 404

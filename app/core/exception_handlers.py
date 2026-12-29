@@ -1,8 +1,7 @@
-
 import logging
 
-from fastapi.exceptions import RequestValidationError
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.core.exceptions import AppException
@@ -21,11 +20,13 @@ async def validation_exception_handler(
     errors = []
 
     for error in exc.errors():
-        errors.append({
-            "field": ".".join(str(part) for part in error["loc"]),
-            "message": error["msg"],
-            "type": error["type"],
-        })
+        errors.append(
+            {
+                "field": ".".join(str(part) for part in error["loc"]),
+                "message": error["msg"],
+                "type": error["type"],
+            }
+        )
 
     return JSONResponse(
         status_code=422,

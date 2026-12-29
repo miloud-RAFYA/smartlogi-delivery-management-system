@@ -6,7 +6,6 @@ from app.modules.zones.model import Zone
 
 
 class ZoneRepositoryInterface(ABC):
-
     @abstractmethod
     def create(self, db: Session, zone: Zone) -> Zone:
         pass

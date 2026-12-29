@@ -6,7 +6,6 @@ from app.modules.zones.model import Zone
 
 
 class SqlAlchemyZoneRepository(ZoneRepositoryInterface):
-
     def create(self, db: Session, zone: Zone) -> Zone:
         db.add(zone)
         db.commit()
@@ -31,9 +30,7 @@ class SqlAlchemyZoneRepository(ZoneRepositoryInterface):
 
     def get_all_active(self, db: Session) -> list[Zone]:
         statement = (
-            select(Zone)
-            .where(Zone.is_active.is_(True))
-            .order_by(Zone.id.desc())
+            select(Zone).where(Zone.is_active.is_(True)).order_by(Zone.id.desc())
         )
 
         return list(db.execute(statement).scalars().all())

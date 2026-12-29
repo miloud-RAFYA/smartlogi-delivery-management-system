@@ -1,14 +1,11 @@
-
 from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-
 from app.modules.clients.interfaces import ClientRepositoryInterface
 from app.modules.clients.repository import SqlAlchemyClientRepository
-
 
 # Dependency: Database session
 DatabaseSession = Annotated[

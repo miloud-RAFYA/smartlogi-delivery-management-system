@@ -1,4 +1,3 @@
-
 from abc import ABC, abstractmethod
 
 from sqlalchemy.orm import Session
@@ -7,7 +6,6 @@ from app.modules.clients.model import Client
 
 
 class ClientRepositoryInterface(ABC):
-
     @abstractmethod
     def create(
         self,

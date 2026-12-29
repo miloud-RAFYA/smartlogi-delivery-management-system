@@ -2,8 +2,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from app.modules.livreurs.model import Livreur
-    from app.modules.colis.model import Colis
+    from app.modules.deliveries.model import Delivery
+    from app.modules.packages.model import Package
 from sqlalchemy import Boolean, DateTime, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -19,7 +19,7 @@ class Zone(Base):
         index=True,
     )
 
-    nom: Mapped[str] = mapped_column(
+    name: Mapped[str] = mapped_column(
         String(100),
         nullable=False,
     )
@@ -31,7 +31,7 @@ class Zone(Base):
         nullable=False,
     )
 
-    ville: Mapped[str] = mapped_column(
+    city: Mapped[str] = mapped_column(
         String(100),
         index=True,
         nullable=False,
@@ -61,12 +61,12 @@ class Zone(Base):
         onupdate=func.now(),
         nullable=False,
     )
-    livreurs: Mapped[list["Livreur"]] = relationship(
-        "Livreur",
+    deliveries: Mapped[list["Delivery"]] = relationship(
+        "Delivery",
         back_populates="zone",
     )
 
-    colis: Mapped[list["Colis"]] = relationship(
-        "Colis",
+    packages: Mapped[list["Package"]] = relationship(
+        "Package",
         back_populates="zone",
     )

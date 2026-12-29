@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
-from app.modules.clients.interfaces import ClientRepositoryInterface
 from app.modules.clients import mapper
+from app.modules.clients.interfaces import ClientRepositoryInterface
 from app.modules.clients.model import Client
 from app.modules.clients.schema import ClientCreate, ClientUpdate
 
@@ -48,11 +48,11 @@ def update_client(
 
     update_data = client_data.model_dump(exclude_unset=True)
 
-    required_fields = {"nom", "prenom", "telephone"}
+    required_fields = {"last_name", "first_name", "phone"}
 
     for field, value in update_data.items():
         if field in required_fields and value is None:
-            raise ValueError(f"Le champ {field} ne peut pas être vide.")
+            raise ValueError(f"The field {field} cannot be empty.")
 
     mapper.update_client_model(client, client_data)
 

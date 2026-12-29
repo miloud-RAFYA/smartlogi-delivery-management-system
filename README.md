@@ -1,6 +1,6 @@
 # SmartLogi Delivery Management System
 
-API FastAPI pour la gestion des livraisons.
+FastAPI application for managing deliveries.
 
 ## Installation
 
@@ -12,12 +12,24 @@ pip install -r requirements.txt
 
 ## Configuration
 
-Copiez `.env.example` vers `.env` puis adaptez les variables.
+Copy `.env.example` to `.env`, then adjust the environment variables.
 
-## Démarrage
+## Start
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-La documentation est disponible sur `http://127.0.0.1:8000/docs`.
+The API documentation is available at `http://127.0.0.1:8000/docs`.
+
+## Provision the initial manager
+
+Set `DATABASE_URL` to the intended database, then run:
+
+```bash
+python -m app.modules.users.cli
+```
+
+The command prompts for the email and password without echoing the password. It
+refuses to create an initial manager if one already exists. Create subsequent
+accounts through the MANAGER-protected `/auth/users` endpoint.

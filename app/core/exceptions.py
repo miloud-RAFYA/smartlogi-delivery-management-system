@@ -13,14 +13,13 @@ class AppException(Exception):
 # RESOURCE EXCEPTIONS
 # ==========================================
 
+
 class NotFoundException(AppException):
     status_code = 404
     error_code = "RESOURCE_NOT_FOUND"
 
     def __init__(self, resource: str, resource_id: object):
-        super().__init__(
-            f"{resource} with id {resource_id} was not found"
-        )
+        super().__init__(f"{resource} with id {resource_id} was not found")
 
 
 class AlreadyExistsException(AppException):
@@ -40,6 +39,7 @@ class ResourceConflictException(AppException):
 # BUSINESS EXCEPTIONS
 # ==========================================
 
+
 class BusinessRuleException(AppException):
     status_code = 422
     error_code = "BUSINESS_RULE_VIOLATION"
@@ -53,6 +53,7 @@ class InvalidStateTransitionException(AppException):
 # ==========================================
 # SECURITY EXCEPTIONS
 # ==========================================
+
 
 class AuthenticationException(AppException):
     status_code = 401
@@ -68,6 +69,7 @@ class PermissionDeniedException(AppException):
 # DATABASE EXCEPTIONS
 # ==========================================
 
+
 class DatabaseOperationException(AppException):
     status_code = 500
     error_code = "DATABASE_OPERATION_FAILED"
@@ -82,6 +84,7 @@ class DatabaseConnectionException(AppException):
 # EXTERNAL SERVICE EXCEPTIONS
 # ==========================================
 
+
 class ExternalServiceException(AppException):
     status_code = 502
     error_code = "EXTERNAL_SERVICE_ERROR"
@@ -95,6 +98,7 @@ class ServiceUnavailableException(AppException):
 # ==========================================
 # FILE EXCEPTIONS
 # ==========================================
+
 
 class FileOperationException(AppException):
     status_code = 500

@@ -80,13 +80,11 @@ def update_zone(
         raise NotFoundException("Zone", zone_id)
 
     update_data = zone_data.model_dump(exclude_unset=True)
-    required_fields = {"nom", "code", "ville", "is_active"}
+    required_fields = {"name", "code", "city", "is_active"}
 
     for field in required_fields.intersection(update_data):
         if update_data[field] is None:
-            raise BusinessRuleException(
-                f"Le champ {field} ne peut pas être null."
-            )
+            raise BusinessRuleException(f"The field {field} cannot be null.")
 
     new_code = update_data.get("code")
     if new_code is not None:

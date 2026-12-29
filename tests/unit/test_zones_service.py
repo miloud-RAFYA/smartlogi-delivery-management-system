@@ -13,8 +13,8 @@ from app.modules.zones.service import (
     create_zone,
     delete_zone,
     get_active_zones,
-    get_zone_by_id,
     get_zone_by_code,
+    get_zone_by_id,
     get_zones,
     update_zone,
 )
@@ -28,7 +28,7 @@ def test_create_zone_rejects_duplicate_code() -> None:
     with pytest.raises(AlreadyExistsException):
         create_zone(
             Mock(),
-            ZoneCreate(nom="Centre", code="ZONE-1", ville="Paris"),
+            ZoneCreate(name="Central", code="ZONE-1", city="Paris"),
             repository,
         )
 
@@ -42,7 +42,7 @@ def test_create_zone_persists_new_zone() -> None:
 
     response = create_zone(
         Mock(),
-        ZoneCreate(nom="Centre", code="ZONE-1", ville="Paris"),
+        ZoneCreate(name="Central", code="ZONE-1", city="Paris"),
         repository,
     )
 
@@ -86,7 +86,7 @@ def test_update_zone_rejects_null_required_field() -> None:
     repository.get_by_id.return_value = make_zone()
 
     with pytest.raises(BusinessRuleException):
-        update_zone(Mock(), 1, ZoneUpdate(ville=None), repository)
+        update_zone(Mock(), 1, ZoneUpdate(city=None), repository)
 
     repository.update.assert_not_called()
 
@@ -100,11 +100,11 @@ def test_update_zone_persists_valid_changes() -> None:
     response = update_zone(
         Mock(),
         1,
-        ZoneUpdate(nom="Ouest"),
+        ZoneUpdate(name="West"),
         repository,
     )
 
-    assert response.nom == "Ouest"
+    assert response.name == "West"
     repository.update.assert_called_once()
 
 
